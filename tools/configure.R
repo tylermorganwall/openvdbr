@@ -126,6 +126,36 @@ configure_package = function() {
     sep = ""
   )
 
+  imath_include = system.file("include", package = "libimath", mustWork = TRUE)
+  imath_cppflags = paste0("-I", shQuote(imath_include, type = "sh"))
+  imath_libs = ""
+  if (wasm) {
+    # rwasm runs configure in host R. Use Imath's inline half conversions
+    # so the wasm module needs only headers from the host's LinkingTo package.
+    imath_cppflags = paste(imath_cppflags, "-DIMATH_HALF_NO_LOOKUP_TABLE")
+  } else {
+    imath_libdir = system.file(
+      "lib",
+      Sys.info()[["machine"]],
+      package = "libimath",
+      mustWork = TRUE
+    )
+    imath_archive = normalizePath(
+      file.path(imath_libdir, "libImath-3_2.a"),
+      winslash = "/",
+      mustWork = TRUE
+    )
+    runtime_flags = file.path(imath_libdir, "libimath-runtime-link-flags")
+    imath_libs = paste(
+      shQuote(imath_archive, type = "sh"),
+      if (file.exists(runtime_flags)) {
+        paste(readLines(runtime_flags, warn = FALSE), collapse = " ")
+      } else {
+        ""
+      }
+    )
+  }
+
   zlib = pkg_config_flags("zlib", macos)
   if (is.null(zlib)) {
     zlib = list(cppflags = "", libs = "-lz")
@@ -151,13 +181,15 @@ configure_package = function() {
   # Invalidate the old staged-src CMake build and any cache made with different
   # compiler commands, flags, dependency providers, or package locations.
   signature = list(
-    layout = 5L,
+    layout = 6L,
     architecture = R.version$arch,
     root = normalizePath(".", winslash = "/"),
     cmake = cmake,
     config = config,
     tbb_cppflags = tbb_cppflags,
     tbb_libs = tbb_libs,
+    imath_cppflags = imath_cppflags,
+    imath_libs = imath_libs,
     zlib = zlib,
     blosc = blosc
   )
@@ -216,10 +248,7 @@ configure_package = function() {
     "util/Assert.cc",
     "util/Formats.cc"
   )
-  vdb_sources = c(
-    file.path("src/vendor/openvdb", vdb_sources),
-    "src/vendor/imath/openvdb/math/Half.cc"
-  )
+  vdb_sources = file.path("src/vendor/openvdb", vdb_sources)
   blosc_sources = character()
   blosc_includes = character()
   if (bundled_blosc) {
@@ -260,8 +289,7 @@ configure_package = function() {
     "inst/include",
     "src/build/include",
     "src/build/include/openvdb",
-    "src/vendor",
-    "src/vendor/imath"
+    "src/vendor"
   )
   settings = list(
     OPENVDB_SOURCES = normalizePath(vdb_sources, winslash = "/"),
@@ -285,6 +313,7 @@ configure_package = function() {
   }))
   writeLines(cmake_settings, "src/build/vendor-config.cmake")
   cppflags = paste(
+    imath_cppflags,
     tbb_cppflags,
     zlib$cppflags,
     if (bundled_blosc) {
@@ -373,11 +402,13 @@ configure_package = function() {
     BUILD_JOBS = jobs,
     NATIVE_CPPFLAGS = paste(
       "-DOPENVDB_STATICLIB -DNANOVDB_USE_OPENVDB -DNANOVDB_USE_TBB",
-      "-I. -I../inst/include -Ibuild/include -Ibuild/include/openvdb -Ivendor -Ivendor/imath",
+      "-I. -I../inst/include -Ibuild/include -Ibuild/include/openvdb -Ivendor",
+      imath_cppflags,
       tbb_cppflags,
       zlib$cppflags,
       blosc$cppflags
     ),
+    IMATH_LIBS = imath_libs,
     BLOSC_LIBS = blosc$libs,
     ZLIB_LIBS = zlib$libs,
     TBB_LIBS = tbb_libs,
@@ -609,7 +640,12 @@ configure_version_header = function() {
     header = gsub(paste0("${", name, "}"), values[[name]], header, fixed = TRUE)
     header = gsub(paste0("@", name, "@"), values[[name]], header, fixed = TRUE)
   }
-  enabled = c("OPENVDB_USE_BLOSC", "OPENVDB_USE_ZLIB")
+  enabled = c(
+    "OPENVDB_USE_BLOSC",
+    "OPENVDB_USE_ZLIB",
+    "OPENVDB_USE_IMATH_HALF",
+    "OPENVDB_IMATH_VERSION"
+  )
   for (i in grep("^#cmakedefine ", header)) {
     name = sub("^#cmakedefine +([A-Za-z0-9_]+).*$", "\\1", header[i])
     header[i] = if (name %in% enabled) {

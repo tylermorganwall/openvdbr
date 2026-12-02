@@ -1,3 +1,10 @@
+# openvdbr 13.1.0-8
+
+## Other
+
+- Source builds use the `libimath` R package for half-precision grid storage.
+  This removes about 1 MB of bundled source.
+
 # openvdbr 13.1.0-7
 
 ## Bugfixes

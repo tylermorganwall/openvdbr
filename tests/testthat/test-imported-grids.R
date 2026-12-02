@@ -21,3 +21,19 @@ test_that('imported transforms and nonscalar grids survive file I/O', {
     vdb_info(vector)$value_type
   )
 })
+
+test_that("half-precision VDB files retain their storage precision across a round trip", {
+  grid = vdb_read(test_path("fixtures", "upstream.vdb"), "rotated")
+  at = c(3, 0, 0)
+  # The writer was given 1.0006. Half values near 1 are 2^-10 apart.
+  expect_equal(vdb_get(grid, at)$value, 1 + 2^-10, tolerance = 0)
+  vdb_set(grid, at, -1.0006)
+  output = tempfile(fileext = ".vdb")
+  on.exit(unlink(output))
+  vdb_write(grid, output)
+  expect_equal(
+    vdb_get(vdb_read(output, "rotated"), at)$value,
+    -(1 + 2^-10),
+    tolerance = 0
+  )
+})

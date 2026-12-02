@@ -1,3 +1,4 @@
+src/vendor/imath
 src/vendor/openvdb/CMakeLists.txt
 src/vendor/nanovdb/python
 src/vendor/nanovdb/cuda

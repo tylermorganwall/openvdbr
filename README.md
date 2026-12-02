@@ -20,8 +20,8 @@ dependencies and flags and generates Makevars. R compiles the package sources
 and links the final library. Vendored sources stay under `src/vendor`.
 Configuration stages the recipe from `tools/vendor/CMakeLists.txt` into that
 source directory; CMake builds only OpenVDB and, when needed, Blosc.
-OpenVDB and fallback Blosc sources are included; oneTBB is supplied by the
-RcppParallel dependency. CRAN's `blosc` package does not expose native headers or
+The `libimath` R package supplies the half-precision floating-point type and
+`RcppParallel` supplies oneTBB. CRAN's `blosc` package does not expose native headers or
 a library for other packages to link against. A compatible system Blosc 1.x
 (>= 1.17.0) is preferred
 when its headers and required functions pass a compile-and-link check. Detection
@@ -32,7 +32,9 @@ installation. The default nested build
 uses two compiler processes. Set `CMAKE_BUILD_PARALLEL_LEVEL` to change it.
 OpenVDB's templates make the first build substantial.
 
-OpenVDB and, when used, bundled Blosc are statically linked into the provider DLL.
+Native builds link Imath statically. WebAssembly builds use its inline half
+conversions. OpenVDB and, when used, bundled Blosc are statically linked into
+the provider DLL.
 System Blosc uses the selected installation's linker flags. Its TBB calls
 use RcppParallel's shared runtime. Consumers use the provider's registered C
 interface without embedding another OpenVDB copy.
