@@ -13,6 +13,9 @@ selected CMake targets.
 
 Local upstream-source changes in this revision:
 
+- `openvdb/Platform.h`: use the standard assume attribute only in C++23
+  mode or newer. Older language modes use the existing compiler fallback.
+
 - `nanovdb/util/Util.h`: select `std::atomic_ref` by its library feature macro
   so older libc++ versions use NanoVDB’s existing atomic builtins in C++20 mode.
 
