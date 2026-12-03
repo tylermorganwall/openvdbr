@@ -1,5 +1,6 @@
 // Modified for openvdbr by Tyler Morgan-Wall, 2026: R embedding,
-// portable builds and unsuppressed compiler diagnostics; see src/vendor/README.md.
+// portable builds, unsuppressed compiler diagnostics, and type-correct shuffle
+// dispatch; see src/vendor/README.md.
 /*********************************************************************
   Blosc - Blocked Shuffling and Compression Library
 
@@ -43,8 +44,8 @@
 
 
 /*  Define function pointer types for shuffle/unshuffle routines. */
-typedef void(*shuffle_func)(const size_t, const size_t, const uint8_t*, const uint8_t*);
-typedef void(*unshuffle_func)(const size_t, const size_t, const uint8_t*, const uint8_t*);
+typedef void(*shuffle_func)(const size_t, const size_t, const uint8_t*, uint8_t*);
+typedef void(*unshuffle_func)(const size_t, const size_t, const uint8_t*, uint8_t*);
 typedef int64_t(*bitshuffle_func)(void*, void*, const size_t, const size_t, void*);
 typedef int64_t(*bitunshuffle_func)(void*, void*, const size_t, const size_t, void*);
 
@@ -296,6 +297,18 @@ static blosc_cpu_features blosc_get_cpu_features(void) {
 
 #endif
 
+/* Match the dispatch signature while preserving the scalar routines'
+   const-qualified input parameter. */
+static int64_t bitshuffle_generic(void* src, void* dest, size_t size,
+                                  size_t elem_size, void* tmp) {
+  return blosc_internal_bshuf_trans_bit_elem_scal(src, dest, size, elem_size, tmp);
+}
+
+static int64_t bitunshuffle_generic(void* src, void* dest, size_t size,
+                                    size_t elem_size, void* tmp) {
+  return blosc_internal_bshuf_untrans_bit_elem_scal(src, dest, size, elem_size, tmp);
+}
+
 static shuffle_implementation_t get_shuffle_implementation(void) {
   blosc_cpu_features cpu_features = blosc_get_cpu_features();
   (void)cpu_features; /* SIMD backends can both be disabled at build time. */
@@ -305,10 +318,10 @@ static shuffle_implementation_t get_shuffle_implementation(void) {
   if (cpu_features & BLOSC_HAVE_AVX2) {
     shuffle_implementation_t impl_avx2;
     impl_avx2.name = "avx2";
-    impl_avx2.shuffle = (shuffle_func)blosc_internal_shuffle_avx2;
-    impl_avx2.unshuffle = (unshuffle_func)blosc_internal_unshuffle_avx2;
-    impl_avx2.bitshuffle = (bitshuffle_func)blosc_internal_bshuf_trans_bit_elem_avx2;
-    impl_avx2.bitunshuffle = (bitunshuffle_func)blosc_internal_bshuf_untrans_bit_elem_avx2;
+    impl_avx2.shuffle = blosc_internal_shuffle_avx2;
+    impl_avx2.unshuffle = blosc_internal_unshuffle_avx2;
+    impl_avx2.bitshuffle = blosc_internal_bshuf_trans_bit_elem_avx2;
+    impl_avx2.bitunshuffle = blosc_internal_bshuf_untrans_bit_elem_avx2;
     return impl_avx2;
   }
 #endif  /* defined(SHUFFLE_AVX2_ENABLED) */
@@ -317,10 +330,10 @@ static shuffle_implementation_t get_shuffle_implementation(void) {
   if (cpu_features & BLOSC_HAVE_SSE2) {
     shuffle_implementation_t impl_sse2;
     impl_sse2.name = "sse2";
-    impl_sse2.shuffle = (shuffle_func)blosc_internal_shuffle_sse2;
-    impl_sse2.unshuffle = (unshuffle_func)blosc_internal_unshuffle_sse2;
-    impl_sse2.bitshuffle = (bitshuffle_func)blosc_internal_bshuf_trans_bit_elem_sse2;
-    impl_sse2.bitunshuffle = (bitunshuffle_func)blosc_internal_bshuf_untrans_bit_elem_sse2;
+    impl_sse2.shuffle = blosc_internal_shuffle_sse2;
+    impl_sse2.unshuffle = blosc_internal_unshuffle_sse2;
+    impl_sse2.bitshuffle = blosc_internal_bshuf_trans_bit_elem_sse2;
+    impl_sse2.bitunshuffle = blosc_internal_bshuf_untrans_bit_elem_sse2;
     return impl_sse2;
   }
 #endif  /* defined(SHUFFLE_SSE2_ENABLED) */
@@ -328,10 +341,10 @@ static shuffle_implementation_t get_shuffle_implementation(void) {
   /*  Processor doesn't support any of the hardware-accelerated implementations,
       so use the generic implementation. */
   impl_generic.name = "generic";
-  impl_generic.shuffle = (shuffle_func)blosc_internal_shuffle_generic;
-  impl_generic.unshuffle = (unshuffle_func)blosc_internal_unshuffle_generic;
-  impl_generic.bitshuffle = (bitshuffle_func)blosc_internal_bshuf_trans_bit_elem_scal;
-  impl_generic.bitunshuffle = (bitunshuffle_func)blosc_internal_bshuf_untrans_bit_elem_scal;
+  impl_generic.shuffle = blosc_internal_shuffle_generic;
+  impl_generic.unshuffle = blosc_internal_unshuffle_generic;
+  impl_generic.bitshuffle = bitshuffle_generic;
+  impl_generic.bitunshuffle = bitunshuffle_generic;
   return impl_generic;
 }
 
@@ -365,7 +378,7 @@ void init_shuffle_implementation(void) {
     hardware-accelerated routine at run-time. */
 void
 blosc_internal_shuffle(const size_t bytesoftype, const size_t blocksize,
-                       const uint8_t* _src, const uint8_t* _dest) {
+                       const uint8_t* _src, uint8_t* _dest) {
   /* Initialize the shuffle implementation if necessary. */
   init_shuffle_implementation();
 
@@ -378,7 +391,7 @@ blosc_internal_shuffle(const size_t bytesoftype, const size_t blocksize,
     hardware-accelerated routine at run-time. */
 void
 blosc_internal_unshuffle(const size_t bytesoftype, const size_t blocksize,
-                         const uint8_t* _src, const uint8_t* _dest) {
+                         const uint8_t* _src, uint8_t* _dest) {
   /* Initialize the shuffle implementation if necessary. */
   init_shuffle_implementation();
 
@@ -391,8 +404,8 @@ blosc_internal_unshuffle(const size_t bytesoftype, const size_t blocksize,
     hardware-accelerated routine at run-time. */
 int
 blosc_internal_bitshuffle(const size_t bytesoftype, const size_t blocksize,
-                          const uint8_t* const _src, const uint8_t* _dest,
-                          const uint8_t* _tmp) {
+                          const uint8_t* const _src, uint8_t* _dest,
+                          uint8_t* _tmp) {
   int size = blocksize / bytesoftype;
   /* Initialize the shuffle implementation if necessary. */
   init_shuffle_implementation();
@@ -400,16 +413,16 @@ blosc_internal_bitshuffle(const size_t bytesoftype, const size_t blocksize,
   if ((size % 8) == 0) {
     /* The number of elems is a multiple of 8 which is supported by
        bitshuffle. */
-    int ret = (int)(host_implementation.bitshuffle)((void *) _src, (void *) _dest,
+    int ret = (int)(host_implementation.bitshuffle)((void *) _src, _dest,
                                                     blocksize / bytesoftype,
-                                                    bytesoftype, (void *) _tmp);
+                                                    bytesoftype, _tmp);
     /* Copy the leftovers */
     size_t offset = size * bytesoftype;
-    memcpy((void *) (_dest + offset), (void *) (_src + offset), blocksize - offset);
+    memcpy(_dest + offset, _src + offset, blocksize - offset);
     return ret;
   }
   else {
-    memcpy((void *) _dest, (void *) _src, blocksize);
+    memcpy(_dest, _src, blocksize);
   }
   return size;
 }
@@ -418,8 +431,8 @@ blosc_internal_bitshuffle(const size_t bytesoftype, const size_t blocksize,
     hardware-accelerated routine at run-time. */
 int
 blosc_internal_bitunshuffle(const size_t bytesoftype, const size_t blocksize,
-                            const uint8_t* const _src, const uint8_t* _dest,
-                            const uint8_t* _tmp) {
+                            const uint8_t* const _src, uint8_t* _dest,
+                            uint8_t* _tmp) {
   int size = blocksize / bytesoftype;
   /* Initialize the shuffle implementation if necessary. */
   init_shuffle_implementation();
@@ -427,16 +440,16 @@ blosc_internal_bitunshuffle(const size_t bytesoftype, const size_t blocksize,
   if ((size % 8) == 0) {
     /* The number of elems is a multiple of 8 which is supported by
        bitshuffle. */
-    int ret = (int) (host_implementation.bitunshuffle)((void *) _src, (void *) _dest,
+    int ret = (int) (host_implementation.bitunshuffle)((void *) _src, _dest,
                                                        blocksize / bytesoftype,
-                                                       bytesoftype, (void *) _tmp);
+                                                       bytesoftype, _tmp);
     /* Copy the leftovers */
     size_t offset = size * bytesoftype;
-    memcpy((void *) (_dest + offset), (void *) (_src + offset), blocksize - offset);
+    memcpy(_dest + offset, _src + offset, blocksize - offset);
     return ret;
   }
   else {
-    memcpy((void *) _dest, (void *) _src, blocksize);
+    memcpy(_dest, _src, blocksize);
   }
   return size;
 }

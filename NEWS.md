@@ -1,5 +1,10 @@
 # openvdbr 13.1.0-8
 
+## Bugfixes
+
+- Uses the registered native symbol when joining oneTBB workers at R exit.
+- Fixes unaligned scalar accesses and function signatures in bundled Blosc.
+
 ## Other
 
 - Source builds use the `libimath` R package for half-precision grid storage.

@@ -68,3 +68,20 @@ stored inactive nonzero voxel. Invalid types/classes/density and truncated
 compressed payloads are rejected. The original 101 provider expectations and
 8,000-sample consumer test continue to pass. The aerial_explosion scene renders
 at 480 x 360, 16 spp, six cores in 2.967 seconds, with no recorded path warnings.
+
+## Bundled Blosc sanitizer check
+
+On Linux with Clang and the zlib development headers, exercise the bundled
+codec sources directly:
+
+```sh
+CC=clang bash dev/test-blosc-roundtrip.sh /tmp/openvdbr-blosc-check \
+  -O1 -fsanitize=address,undefined,function
+UBSAN_OPTIONS=halt_on_error=1 /tmp/openvdbr-blosc-check
+```
+
+The portable codec configuration tests BloscLZ, LZ4, LZ4HC, zlib and Zstd, each
+with no shuffle, byte shuffle and bit shuffle. It checks round trips with
+element sizes 1, 2, 4 and 8, and covers copy lengths and overlapping back
+references. To also exercise bundled Blosc through the R interface, set
+`OPENVDBR_USE_SYSTEM_BLOSC=false` when running `R CMD check`.

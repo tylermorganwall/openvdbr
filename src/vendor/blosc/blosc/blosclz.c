@@ -1,3 +1,4 @@
+// Modified for openvdbr, 2026: load unaligned input via byte accesses or memcpy.
 /*********************************************************************
   Blosc - Blocked Shuffling and Compression Library
 
@@ -43,13 +44,16 @@
 #define MAX_DISTANCE 8191
 #define MAX_FARDISTANCE (65535 + MAX_DISTANCE - 1)
 
+static inline uint32_t blosclz_readu32(const uint8_t *p) {
 #ifdef BLOSC_STRICT_ALIGN
-  #define BLOSCLZ_READU16(p) ((p)[0] | (p)[1]<<8)
-  #define BLOSCLZ_READU32(p) ((p)[0] | (p)[1]<<8 | (p)[2]<<16 | (p)[3]<<24)
+  return (uint32_t)p[0] | (uint32_t)p[1] << 8 |
+         (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 #else
-  #define BLOSCLZ_READU16(p) *((const uint16_t*)(p))
-  #define BLOSCLZ_READU32(p) *((const uint32_t*)(p))
+  uint32_t value;
+  memcpy(&value, p, sizeof(value));
+  return value;
 #endif
+}
 
 #define HASH_LOG (14U)
 #define HASH_LOG2 (12U)
@@ -121,11 +125,7 @@ static uint8_t *get_run(uint8_t *ip, const uint8_t *ip_bound, const uint8_t *ref
   memset(&value, x, 8);
   /* safe because the outer check against ip limit */
   while (ip < (ip_bound - sizeof(int64_t))) {
-#if defined(BLOSC_STRICT_ALIGN)
-    memcpy(&value2, ref, 8);
-#else
-    value2 = ((int64_t*)ref)[0];
-#endif
+    memcpy(&value2, ref, sizeof(value2));
     if (value != value2) {
       /* Return the byte that starts to differ */
       while (*ref++ == x) ip++;
@@ -146,7 +146,10 @@ static uint8_t *get_run(uint8_t *ip, const uint8_t *ip_bound, const uint8_t *ref
 uint8_t *get_match(uint8_t *ip, const uint8_t *ip_bound, const uint8_t *ref) {
 #if !defined(BLOSC_STRICT_ALIGN)
   while (ip < (ip_bound - sizeof(int64_t))) {
-    if (*(int64_t*)ref != *(int64_t*)ip) {
+    int64_t reference, input;
+    memcpy(&reference, ref, sizeof(reference));
+    memcpy(&input, ip, sizeof(input));
+    if (reference != input) {
       /* Return the byte that starts to differ */
       while (*ref++ == *ip++) {}
       return ip;
@@ -342,7 +345,7 @@ static double get_cratio(uint8_t* ibase, int maxlen, int minlen, int ipshift) {
     uint8_t* anchor = ip;    /* comparison starting-point */
 
     /* find potential match */
-    seq = BLOSCLZ_READU32(ip);
+    seq = blosclz_readu32(ip);
     HASH_FUNCTION(hval, seq, HASH_LOG2)
     ref = ibase + htab[hval];
 
@@ -358,7 +361,7 @@ static double get_cratio(uint8_t* ibase, int maxlen, int minlen, int ipshift) {
     }
 
     /* is this a match? check the first 4 bytes */
-    if (BLOSCLZ_READU32(ref) == BLOSCLZ_READU32(ip)) {
+    if (blosclz_readu32(ref) == blosclz_readu32(ip)) {
       ref += 4;
     }
     else {
@@ -405,7 +408,7 @@ static double get_cratio(uint8_t* ibase, int maxlen, int minlen, int ipshift) {
     }
 
     /* update the hash at match boundary */
-    seq = BLOSCLZ_READU32(ip);
+    seq = blosclz_readu32(ip);
     HASH_FUNCTION(hval, seq, HASH_LOG2)
     htab[hval] = (uint16_t)(ip++ - ibase);
     ip++;
@@ -493,7 +496,7 @@ int blosclz_compress(const int clevel, const void* input, int length,
     uint8_t* anchor = ip;    /* comparison starting-point */
 
     /* find potential match */
-    seq = BLOSCLZ_READU32(ip);
+    seq = blosclz_readu32(ip);
     HASH_FUNCTION(hval, seq, hashlog)
     ref = ibase + htab[hval];
 
@@ -509,7 +512,7 @@ int blosclz_compress(const int clevel, const void* input, int length,
     }
 
     /* is this a match? check the first 4 bytes */
-    if (BLOSCLZ_UNLIKELY(BLOSCLZ_READU32(ref) == BLOSCLZ_READU32(ip))) {
+    if (BLOSCLZ_UNLIKELY(blosclz_readu32(ref) == blosclz_readu32(ip))) {
       ref += 4;
     } else {
       /* no luck, copy as a literal */
@@ -565,7 +568,7 @@ int blosclz_compress(const int clevel, const void* input, int length,
     }
 
     /* update the hash at match boundary */
-    seq = BLOSCLZ_READU32(ip);
+    seq = blosclz_readu32(ip);
     HASH_FUNCTION(hval, seq, hashlog)
     htab[hval] = (uint32_t) (ip++ - ibase);
     if (clevel == 9) {
