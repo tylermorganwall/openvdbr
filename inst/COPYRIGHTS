@@ -1,12 +1,13 @@
 openvdbr R interface, provider and runtime API:
   Copyright 2026 Tyler Morgan-Wall.
-  Apache License 2.0; see licenses/OpenVDB-LICENSE for the license text.
+  Apache License 2.0; see https://www.apache.org/licenses/LICENSE-2.0.
 
 Bundled sources (upstream file-level notices are retained):
 
 OpenVDB and NanoVDB 13.1.0 (src/vendor/openvdb, src/vendor/nanovdb)
   Copyright Contributors to the OpenVDB Project.
-  Apache License 2.0; see licenses/OpenVDB-LICENSE.
+  Apache License 2.0; the original license is retained in
+  src/vendor/openvdb/LICENSE in the source package.
   Upstream copyright holders participating in relicensing are identified
   in licenses/OpenVDB-RE-LICENSE.txt.
   https://github.com/AcademySoftwareFoundation/openvdb/tree/v13.1.0
@@ -35,8 +36,8 @@ Blosc 1.21.6 (src/vendor/blosc)
 
 Imath (headers and native static library supplied by the libimath R package)
   Copyright Contributors to the OpenEXR Project.
-  BSD 3-Clause; see licenses/Imath-LICENSE.
-  https://github.com/AcademySoftwareFoundation/Imath/tree/v3.2.2
+  BSD 3-Clause; see the libimath package's LICENSE and COPYRIGHTS.
+  https://github.com/AcademySoftwareFoundation/Imath/blob/v3.2.2/LICENSE.md
 
 The build also links the system zlib library and the shared TBB runtime
 supplied by RcppParallel. R, Rcpp, RcppParallel, TBB and zlib source code are
