@@ -10,9 +10,16 @@ revision number.
 
 ## Install
 
+Install [openvdbr from R-universe](https://tylermorganwall.r-universe.dev/openvdbr), with CRAN available for dependencies:
+
 ```r
-install.packages('/path/to/openvdbr', repos = NULL, type = 'source')
+install.packages(
+  "openvdbr",
+  repos = c("https://tylermorganwall.r-universe.dev", "https://cloud.r-project.org")
+)
 ```
+
+### Building from source
 
 A source build needs R's compiler toolchain, GNU make, CMake >= 3.24, and zlib.
 `configure` and `configure.win` call `tools/configure.R`, which selects all
