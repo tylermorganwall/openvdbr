@@ -27,3 +27,9 @@ that flagged both problems before the patch passed 60 combinations of codec,
 shuffle mode, and element width after the patch with Clang 19 address,
 undefined-behavior, and function-type sanitizers. Leak checking was not run in
 that sandbox.
+
+The 13.1.0-8 source archive passed R CMD check --as-cran --no-manual on
+Debian 13 with R 4.5.0, GCC 14, libimath 3.2.2-1 and RcppParallel 6.2.1.
+Bundled Blosc was forced on; CRAN incoming checks were disabled. There were
+no errors, warnings or notes. The C/C++ consumer also passed its ABI and
+handle checks and 8,000 concurrent samples against that installation.
