@@ -16,7 +16,8 @@ The audit covered 193 OpenVDB files and 50 NanoVDB files at OpenVDB v13.1.0
 (616f4b7343a8479f7e71dd3d7025bd92c9a6bbd0). Upstream notices are retained in
 the sources; copies of the applicable notices and the OpenVDB relicensing
 record are installed in licenses/. Imath is supplied by libimath rather than
-bundled as source; its BSD notice is included for the static library.
+bundled as source. Linked dependencies carry their own contributor credits.
+The Imath BSD notice is retained for the statically linked library.
 
 ## Native checks
 

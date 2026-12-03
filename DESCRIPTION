@@ -91,9 +91,7 @@ Authors@R: c(
     person("Tino", "Reichardt", role = c("ctb", "cph"),
         comment = "Zstandard threading"),
     person("Yuta", "Mori", role = c("ctb", "cph"),
-        comment = "libdivsufsort-lite in Zstandard"),
-    person("Contributors to the OpenEXR Project", role = "cph",
-        comment = "Imath from libimath"))
+        comment = "libdivsufsort-lite in Zstandard"))
 Description: Creates, edits, and samples sparse volumetric grids using
     'OpenVDB' <https://www.openvdb.org/>. Supports signed distance fields,
     constructive solid geometry, conversion between triangle meshes and
