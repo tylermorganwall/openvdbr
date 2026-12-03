@@ -1,37 +1,43 @@
 openvdbr R interface, provider and runtime API:
   Copyright 2026 Tyler Morgan-Wall.
-  Apache License 2.0.
+  Apache License 2.0; see licenses/OpenVDB-LICENSE for the license text.
 
 Bundled sources (upstream file-level notices are retained):
 
-OpenVDB 13.1.0 (src/vendor/openvdb)
+OpenVDB and NanoVDB 13.1.0 (src/vendor/openvdb, src/vendor/nanovdb)
   Copyright Contributors to the OpenVDB Project.
-  Apache License 2.0 (provided by R in share/licenses/Apache-2.0).
+  Apache License 2.0; see licenses/OpenVDB-LICENSE.
+  Upstream copyright holders participating in relicensing are identified
+  in licenses/OpenVDB-RE-LICENSE.txt.
   https://github.com/AcademySoftwareFoundation/openvdb/tree/v13.1.0
+  Revision: e26f5a569201d3236e0c30580572101022d3d754
 
-c-blosc 1.21.6 (src/vendor/blosc)
+Blosc 1.21.6 (src/vendor/blosc)
   Copyright 2009-2018 Francesc Alted and 2019-present Blosc Development Team.
   BSD 3-Clause; see licenses/Blosc-LICENSE.
   https://github.com/Blosc/c-blosc/tree/v1.21.6
-  Included compression components retain their individual licenses:
+  Revision: 616f4b7343a8479f7e71dd3d7025bd92c9a6bbd0
+  Included compression and portability components:
     LZ4 1.9.4: Yann Collet, BSD 2-Clause (licenses/LZ4.txt).
-    Zstd 1.5.6: Meta Platforms, Inc. and affiliates, BSD 3-Clause option
-      (licenses/Zstd-LICENSE).
+    Zstandard 1.5.6: Meta Platforms, Inc. and affiliates, and
+      Tino Reichardt (threading code), BSD 3-Clause option
+      (licenses/Zstd-LICENSE and licenses/Zstd-threading.txt).
+    libdivsufsort-lite in Zstandard: Yuta Mori, MIT
+      (licenses/DIVSUFSORT.txt).
     Bitshuffle: Kiyoshi Masui, MIT (licenses/BITSHUFFLE.txt).
-    BloscLZ derives from FastLZ: Ariya Hidayat, MIT (licenses/FASTLZ.txt).
-    Portable stdint definitions: Alexander Chemeris, BSD 3-Clause
+    FastLZ-derived BloscLZ: Ariya Hidayat, MIT (licenses/FASTLZ.txt).
+    Windows stdint definitions: Alexander Chemeris, BSD 3-Clause
       (licenses/STDINT.txt).
-  Original upstream source notices remain in src/vendor/blosc/LICENSES.
-  Notices for unbundled codecs are not separately installed.
+    Windows pthread shim: Andrzej K. Haczewski, MIT
+      (licenses/Blosc-pthread.txt).
+  Original upstream source notices remain in src/vendor/blosc/LICENSES
+  and in the relevant files.
 
 Imath (headers and native static library supplied by the libimath R package)
   Copyright Contributors to the OpenEXR Project.
   BSD 3-Clause; see licenses/Imath-LICENSE.
-  https://github.com/AcademySoftwareFoundation/Imath
+  https://github.com/AcademySoftwareFoundation/Imath/tree/v3.2.2
 
-The build links the system zlib library and the shared TBB runtime supplied by
-RcppParallel. R, Rcpp, RcppParallel, and TBB are not bundled dependencies.
-
-NanoVDB headers (src/vendor/nanovdb), from OpenVDB v13.1.0:
-  Copyright Contributors to the OpenVDB Project.
-  Apache License 2.0 (provided by R in share/licenses/Apache-2.0).
+The build also links the system zlib library and the shared TBB runtime
+supplied by RcppParallel. R, Rcpp, RcppParallel, TBB and zlib source code are
+not bundled dependencies.

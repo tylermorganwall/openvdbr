@@ -8,7 +8,6 @@ selected CMake targets.
 | Component | Source | License |
 | --- | --- | --- |
 | OpenVDB | AcademySoftwareFoundation/openvdb, tag v13.1.0, openvdb/openvdb | Apache-2.0 |
-| builtin half | Same tag, ext/imath | BSD-3-Clause |
 | c-blosc | Blosc/c-blosc, tag v1.21.6 | BSD-3-Clause and codec notices |
 | LZ4 / Zstd | Included by c-blosc: 1.9.4 / 1.5.6 | BSD-2-Clause / BSD-3-Clause |
 
@@ -21,17 +20,21 @@ Local upstream-source changes in this revision:
   compile-time warning is replaced by a comment. An explicit void use avoids
   an unused-variable warning when both SIMD implementations are disabled.
   An unused legacy typedef for `bool` is removed for C23 compatibility.
+  The shuffle dispatch signatures match the backend definitions.
+- `blosc/blosc/fastcopy.c`, `blosc/blosc/blosclz.c`, and
+  `blosc/blosc/bitshuffle-generic.c`: unaligned scalar accesses use byte
+  operations or fixed-size copies instead of typed pointer dereferences.
 - `blosc/blosc/blosc.c`: remove the unused compressed-byte accumulator from
   `blosc_d()`; decompression and input bounds checks are unchanged.
 
 Build choices live in `tools/configure.R`. The small recipe under
 `tools/vendor` is staged in `src/vendor` during configuration and builds only
 the vendored sources stored there. These choices
-select the private OpenVDB namespace `v13_1_openvdbr`, builtin half, zlib/Blosc
-compression, and eager grid loading. TBB headers and shared libraries come from
+select the private OpenVDB namespace `v13_1_openvdbr`, zlib/Blosc compression,
+and eager grid loading. The `libimath` R package supplies half-precision
+conversions; native builds link its static library. TBB headers and shared libraries come from
 RcppParallel (>= 6.2.1), using its public compiler and linker flags. SIMD Blosc
-backends are disabled for a portable baseline. No external
-Imath, Boost, Python, NanoVDB or OpenVDB executables are built.
+backends are disabled for a portable baseline. No Boost, Python, NanoVDB or OpenVDB executables are built.
 
 The OpenVDB and fallback Blosc archives are intermediate build products only. They are
 linked into the provider DLL; consumers receive the C ABI headers and use
@@ -103,7 +106,7 @@ Configuration and dependency selection:
   header/library provider. Configuration probes the system Blosc 1.x API with
   R's compiler, preferring pkg-config and falling back to the bundled sources.
 - R compiles provider.cpp, provider_tools.cpp, volume_io.cpp, diagnostics.cpp
-  and r_api.cpp. CMake builds only OpenVDB/builtin half and fallback Blosc.
+  and r_api.cpp. CMake builds only OpenVDB and fallback Blosc.
 - Unused Blosc build/development files, Zstd legacy/deprecated/DLL-example
   sources, disabled SIMD/assembly implementations, and NanoVDB CUDA/Python
   headers are omitted. Required codec headers, sources and notices are retained.

@@ -5,7 +5,7 @@ compiled R packages through a versioned runtime C interface. It uses full
 OpenVDB trees: grids can be edited, combined as level sets, converted to and
 from triangle meshes, and saved in `.vdb` files.
 
-Package version `13.1.0-2` combines the upstream version with this package's
+Package version `13.1.0-8` combines the upstream version with this package's
 revision number.
 
 ## Install

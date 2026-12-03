@@ -1,5 +1,6 @@
 // Modified for openvdbr by Tyler Morgan-Wall, 2026: compile only applicable
-// helpers without suppressing diagnostics; see src/vendor/README.md.
+// helpers without suppressing diagnostics and copy unaligned scalar chunks
+// without typed pointer dereferences; see src/vendor/README.md.
 /*********************************************************************
   Blosc - Blocked Shuffling and Compression Library
 
@@ -40,13 +41,9 @@ static inline unsigned char *copy_1_bytes(unsigned char *out, const unsigned cha
 #endif
 
 static inline unsigned char *copy_2_bytes(unsigned char *out, const unsigned char *from) {
-#if defined(BLOSC_STRICT_ALIGN)
   uint16_t chunk;
-  memcpy(&chunk, from, 2);
-  memcpy(out, &chunk, 2);
-#else
-  *(uint16_t *) out = *(uint16_t *) from;
-#endif
+  memcpy(&chunk, from, sizeof(chunk));
+  memcpy(out, &chunk, sizeof(chunk));
   return out + 2;
 }
 
@@ -59,13 +56,9 @@ static inline unsigned char *copy_3_bytes(unsigned char *out, const unsigned cha
 #endif
 
 static inline unsigned char *copy_4_bytes(unsigned char *out, const unsigned char *from) {
-#if defined(BLOSC_STRICT_ALIGN)
   uint32_t chunk;
-  memcpy(&chunk, from, 4);
-  memcpy(out, &chunk, 4);
-#else
-  *(uint32_t *) out = *(uint32_t *) from;
-#endif
+  memcpy(&chunk, from, sizeof(chunk));
+  memcpy(out, &chunk, sizeof(chunk));
   return out + 4;
 }
 
@@ -89,13 +82,9 @@ static inline unsigned char *copy_7_bytes(unsigned char *out, const unsigned cha
 #endif
 
 static inline unsigned char *copy_8_bytes(unsigned char *out, const unsigned char *from) {
-#if defined(BLOSC_STRICT_ALIGN)
   uint64_t chunk;
-  memcpy(&chunk, from, 8);
-  memcpy(out, &chunk, 8);
-#else
-  *(uint64_t *) out = *(uint64_t *) from;
-#endif
+  memcpy(&chunk, from, sizeof(chunk));
+  memcpy(out, &chunk, sizeof(chunk));
   return out + 8;
 }
 
@@ -107,10 +96,8 @@ static inline unsigned char *copy_16_bytes(unsigned char *out, const unsigned ch
   _mm_storeu_si128((__m128i*)out, chunk);
   out += 16;
 #elif !defined(BLOSC_STRICT_ALIGN)
-  *(uint64_t*)out = *(uint64_t*)from;
-   from += 8; out += 8;
-   *(uint64_t*)out = *(uint64_t*)from;
-   from += 8; out += 8;
+  out = copy_8_bytes(out, from);
+  out = copy_8_bytes(out, from + 8);
 #else
    int i;
    for (i = 0; i < 16; i++) {
@@ -135,14 +122,10 @@ static inline unsigned char *copy_32_bytes(unsigned char *out, const unsigned ch
   _mm_storeu_si128((__m128i*)out, chunk);
   out += 16;
 #elif !defined(BLOSC_STRICT_ALIGN)
-  *(uint64_t*)out = *(uint64_t*)from;
-  from += 8; out += 8;
-  *(uint64_t*)out = *(uint64_t*)from;
-  from += 8; out += 8;
-  *(uint64_t*)out = *(uint64_t*)from;
-  from += 8; out += 8;
-  *(uint64_t*)out = *(uint64_t*)from;
-  from += 8; out += 8;
+  out = copy_8_bytes(out, from);
+  out = copy_8_bytes(out, from + 8);
+  out = copy_8_bytes(out, from + 16);
+  out = copy_8_bytes(out, from + 24);
 #else
   int i;
   for (i = 0; i < 32; i++) {
