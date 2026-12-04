@@ -82,7 +82,9 @@
 /// Macros for assume builtins. Note that we currently don't simply apply these
 /// in place of asserts (when asserts are disabled) - they should be only be
 /// applied with an assert once profiled
-#ifdef __has_cpp_attribute
+// openvdbr: Clang advertises assume as an extension before C++23.
+#if defined(__has_cpp_attribute) && (\
+    __cplusplus >= 202302L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202302L))
   #if __has_cpp_attribute(assume) >= 202207L
     #define OPENVDB_ASSUME(...) [[assume(__VA_ARGS__)]]
   #endif

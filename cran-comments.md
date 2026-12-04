@@ -22,6 +22,13 @@ bundled as source; COPYRIGHTS points to its license and attribution records.
 
 ## Native checks
 
+The Debian incoming pretest reported a warning from OpenVDB's use of the
+C++23 assume attribute in an older language mode. The bundled feature check
+now selects the standard attribute only in C++23 or newer. Clang uses the
+existing builtin in older modes. A focused Clang 19 check reproduced both
+LeafNode.h warnings in C++20 before the patch; both sites compiled afterward
+with the warning treated as an error. C++23 still selects the attribute.
+
 The worker shutdown finalizer uses the registered native symbol while keeping
 the check that the same DLL is still loaded. Bundled Blosc uses aligned copies
 for scalar values and type-correct shuffle callbacks. The same round-trip test

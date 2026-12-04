@@ -2,6 +2,7 @@
 
 ## Bugfixes
 
+- Avoid a Clang build warning from OpenVDB in pre-C++23 language modes.
 - Uses the registered native symbol when joining oneTBB workers at R exit.
 - Fixes unaligned scalar accesses and function signatures in bundled Blosc.
 
