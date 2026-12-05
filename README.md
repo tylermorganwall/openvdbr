@@ -137,6 +137,17 @@ Library warnings are available from `vdb_messages()`. The provider buffers them
 safely when they originate on worker threads; operation failures still return
 native error statuses or raise R errors.
 
+## Test coverage
+
+Open the latest successful [Coverage run](https://github.com/tylermorganwall/openvdbr/actions/workflows/coverage.yaml)
+and download the **coverage-report** artifact. Extract the ZIP and open
+`index.html`; the archive includes the coverage badge (`coverage.svg`) and the
+assets used by the report.
+
+The report measures the R interface and native wrapper. Vendored headers, the
+OpenVDB and Blosc archives built by CMake, and linked dependencies are outside
+this coverage figure.
+
 ## Latest source build
 
 [Download the latest successful main source build](https://github.com/tylermorganwall/openvdbr/releases/tag/source-main).
