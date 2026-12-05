@@ -11,6 +11,9 @@ coverage <- covr::package_coverage(
   install_path = args[[1L]],
   allow_failures = FALSE
 )
+# Use collection order, which matches the coverage object's line records.
+source_files <- as.data.frame(coverage, sort = FALSE)$filename
+coverage <- coverage[!grepl("^src/(build|vendor)/", source_files)]
 print(coverage)
 percent <- covr::percent_coverage(coverage)
 covered_lines <- as.data.frame(coverage)
@@ -26,7 +29,7 @@ report <- file.path(out, "index.html")
 covr::badge(coverage, badge, label = "wrapper coverage")
 covr::report(coverage, report, browse = FALSE)
 
-scope <- "The report measures the R interface and native wrapper. The vendored OpenVDB and Blosc libraries built separately by CMake and the linked dependencies are outside this coverage figure."
+scope <- "The report measures the R interface and native wrapper. Vendored headers, the OpenVDB and Blosc archives built by CMake, and linked dependencies are outside this coverage figure."
 html <- readLines(report, warn = FALSE)
 body <- grep("^<body[^>]*>", html)
 stopifnot(length(body) == 1L)

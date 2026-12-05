@@ -144,9 +144,9 @@ and download the **coverage-report** artifact. Extract the ZIP and open
 `index.html`; the archive includes the coverage badge (`coverage.svg`) and the
 assets used by the report.
 
-The report measures the R interface and native wrapper. The vendored OpenVDB
-and Blosc libraries built separately by CMake and the linked dependencies are
-outside this coverage figure.
+The report measures the R interface and native wrapper. Vendored headers, the
+OpenVDB and Blosc archives built by CMake, and linked dependencies are outside
+this coverage figure.
 
 ## Latest source build
 
